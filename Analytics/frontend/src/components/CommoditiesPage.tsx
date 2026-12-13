@@ -33,6 +33,8 @@ export function CommoditiesPage() {
     currentPage,
     totalPages,
     totalItems,
+    search,
+    setSearch,
     goToPage,
     nextPage,
     previousPage,
@@ -153,6 +155,22 @@ export function CommoditiesPage() {
                 </option>
               ))}
             </select>
+          </div>
+          {/* Поиск по названию товара (ADR-039 п. 4): состояние живёт в хуке useCommodities
+              (debounce/trim/сброс страницы — там же), компонент только рендерит контролируемое
+              поле. В режиме проверки поле блокируется вместе с остальными контролами (C5). */}
+          <div className="page-size-selector">
+            <label htmlFor="commodities-search">Поиск: </label>
+            <input
+              id="commodities-search"
+              type="search"
+              value={search}
+              placeholder="Название товара"
+              maxLength={200}
+              onChange={(e) => setSearch(e.target.value)}
+              disabled={isLoading || controlsLocked}
+              title={controlsLocked ? CONTROLS_LOCKED_TITLE : undefined}
+            />
           </div>
           <button
             type="button"

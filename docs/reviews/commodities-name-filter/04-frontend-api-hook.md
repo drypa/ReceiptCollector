@@ -3,7 +3,7 @@
 - **Задача**: docs/plans/commodities-name-filter.md#задача-04-frontend-apicommodityts--hooksusecommodities-ts
 - **Дата**: 2026-12-13
 - **Ревью**: проведено @code-reviewer (независимый агент), раунд 1, вердикт **APPROVED**, blockers нет.
-  Статус задачи — `approved` (ожидает ручного ревью и коммита человеком).
+  Статус задачи — `committed` (коммит человека `0d86920`).
 
 ## Что сделано
 
