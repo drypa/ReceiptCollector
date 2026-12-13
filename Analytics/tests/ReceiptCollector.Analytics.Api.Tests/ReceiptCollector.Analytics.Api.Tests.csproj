@@ -39,6 +39,11 @@
     <None Include="..\..\src\ReceiptCollector.Analytics.Migrations\Scripts\20261112120000_add_commodity_category_keywords.sql"
           Link="Scripts/%(Filename)%(Extension)"
           CopyToOutputDirectory="PreserveNewest" />
+    <!-- DeliveryCategoryKeywordsMigrationTests применяет реальный файл миграции-сида ключевых
+         слов категории «Доставка» (ADR-038 п. 3): состав, идемпотентность и аддитивность. -->
+    <None Include="..\..\src\ReceiptCollector.Analytics.Migrations\Scripts\20261212120000_add_delivery_category_keywords.sql"
+          Link="Scripts/%(Filename)%(Extension)"
+          CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>
