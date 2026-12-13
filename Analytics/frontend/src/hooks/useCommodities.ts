@@ -8,13 +8,27 @@ interface UseCommoditiesOptions {
   categoryFilter?: CommodityCategoryFilter;
 }
 
+const SEARCH_DEBOUNCE_MS = 300;
+
 export function useCommodities({ pageSize = 10, categoryFilter = 'any' }: UseCommoditiesOptions = {}) {
   const [commodities, setCommodities] = useState<CommodityItem[]>([]);
   const [currentPage, setCurrentPage] = useState(1);
   const [totalItems, setTotalItems] = useState(0);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [searchInput, setSearchInput] = useState('');
+  const [search, setSearch] = useState('');
   const abortRef = useRef<AbortController | null>(null);
+
+  // Поиск с debounce: сброс на первую страницу при изменении запроса (как в useMerchants).
+  useEffect(() => {
+    const timeoutId = window.setTimeout(() => {
+      setSearch(searchInput.trim());
+      setCurrentPage(1);
+    }, SEARCH_DEBOUNCE_MS);
+
+    return () => window.clearTimeout(timeoutId);
+  }, [searchInput]);
 
   // Именованное функциональное выражение: позволяет рекурсивно догрузить страницу
   // ровно один раз (нормализация пустой страницы, C6) без ref-костылей.
@@ -32,7 +46,7 @@ export function useCommodities({ pageSize = 10, categoryFilter = 'any' }: UseCom
     setIsLoading(true);
     setError(null);
 
-    fetchCommodities({ limit: pageSize, offset, signal: controller.signal, categoryFilter })
+    fetchCommodities({ limit: pageSize, offset, signal: controller.signal, categoryFilter, search: search || undefined })
       .then(({ commodities: pageCommodities, totalItems: total, currentPage: responsePage, pageSize: responsePageSize }) => {
         // Ответ устаревшего запроса (отменён или вытеснен новым) игнорируется целиком.
         if (abortRef.current !== controller) {
@@ -81,13 +95,14 @@ export function useCommodities({ pageSize = 10, categoryFilter = 'any' }: UseCom
         }
       });
     },
-    [pageSize, categoryFilter],
+    [pageSize, categoryFilter, search],
   );
 
   // Единственный триггер загрузки: монтирование + смена размера страницы + смена фильтра
-  // (loadPage пересоздаётся при обоих). Прежние два useEffect давали ДВА первичных
-  // запроса на монтировании (исправлено). Сброс на страницу 1 при смене pageSize
-  // сохранён; при смене фильтра запрос и раньше шёл на страницу 1.
+  // + смена применённого терма поиска (loadPage пересоздаётся при всех). Прежние два
+  // useEffect давали ДВА первичных запроса на монтировании (исправлено). Сброс на
+  // страницу 1 при смене pageSize сохранён; при смене фильтра и терма запрос и раньше
+  // шёл на страницу 1.
   useEffect(() => {
     setCurrentPage(1);
     loadPage(1);
@@ -136,6 +151,8 @@ export function useCommodities({ pageSize = 10, categoryFilter = 'any' }: UseCom
     totalPages,
     totalItems,
     pageSize,
+    search: searchInput,
+    setSearch: setSearchInput,
     goToPage,
     nextPage,
     previousPage,

@@ -25,9 +25,11 @@ interface FetchCommoditiesOptions {
   offset: number;
   signal?: AbortSignal;
   categoryFilter?: CommodityCategoryFilter;
+  /** Терм поиска по названию товара (ADR-039); нормализация — на сервере. */
+  search?: string;
 }
 
-export async function fetchCommodities({ limit, offset, signal, categoryFilter = 'any' }: FetchCommoditiesOptions): Promise<PaginatedCommodities> {
+export async function fetchCommodities({ limit, offset, signal, categoryFilter = 'any', search }: FetchCommoditiesOptions): Promise<PaginatedCommodities> {
   const searchParams = new URLSearchParams({
     limit: limit.toString(),
     offset: offset.toString(),
@@ -35,6 +37,13 @@ export async function fetchCommodities({ limit, offset, signal, categoryFilter =
 
   if (categoryFilter !== 'any') {
     searchParams.set('categoryFilter', categoryFilter);
+  }
+
+  // Параметр попадает в URL только при непустом (после trim) терме: при
+  // undefined/''/пробелах URL остаётся побайтово прежним (NFR-2, ADR-039 п. 4).
+  const term = search?.trim();
+  if (term) {
+    searchParams.set('search', term);
   }
 
   const response = await fetch(`/api/commodities?${searchParams.toString()}`, {

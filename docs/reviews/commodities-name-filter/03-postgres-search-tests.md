@@ -3,7 +3,7 @@
 - **Задача**: docs/plans/commodities-name-filter.md#задача-03-postgres-тесты-поиска-testcontainers-postgres16-alpine
 - **Дата**: 2026-12-13
 - **Ревью**: проведено @code-reviewer (независимый агент), раунд 1, вердикт **APPROVED**, blockers нет.
-  Статус задачи — `approved` (ожидает ручного ревью и коммита человеком).
+  Статус задачи — `committed` (коммит человека `32b0a2f`).
 
 ## Что сделано
 
