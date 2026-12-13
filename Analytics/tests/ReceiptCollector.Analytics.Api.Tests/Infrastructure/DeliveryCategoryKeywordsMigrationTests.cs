@@ -15,6 +15,10 @@ namespace ReceiptCollector.Analytics.Api.Tests.Infrastructure;
 /// изменения существующих строк. Postgres-тесты применяют РЕАЛЬНЫЙ файл скрипта из репозитория
 /// (копируется в output тестовой сборки, см. csproj) к схеме из EF-модели одним
 /// Npgsql-сеансом — как это делает <c>MigrationRunner</c>.
+/// <para>
+/// Задача 03: тесты матчинга на этом же реальном сиде (ADR-038 п. 2) — четыре референсных
+/// названия, «Доставка на такси», дефисный «пункт-выдачи» и регрессия обычных строк такси.
+/// </para>
 /// </summary>
 public sealed class DeliveryCategoryKeywordsMigrationTests : IAsyncLifetime
 {
@@ -240,6 +244,114 @@ public sealed class DeliveryCategoryKeywordsMigrationTests : IAsyncLifetime
         }
     }
 
+    // ===== Матчинг на реальном сиде (задача 03, ADR-038 п. 2) =====
+
+    /// <summary>
+    /// Критерий приёмки: четыре референсных названия получают boost <c>Delivery</c> и exclude
+    /// конкурентов (<c>Taxi</c>/<c>Carsharing</c>/<c>Other</c>/<c>Telecommunication</c>), но не
+    /// получают boost этих конкурирующих категорий.
+    /// </summary>
+    [Theory]
+    [InlineData("Курьерская доставка")]
+    [InlineData("Доставка транспортной компанией")]
+    [InlineData("Доставка товара клиенту")]
+    [InlineData("Доставка товара в пункт-выдачи")]
+    public async Task Reference_names_boost_delivery_and_exclude_competitors(string productName)
+    {
+        var hints = await GetHintsForSeedAsync(productName);
+
+        Assert.Contains(
+            hints,
+            h => h.Category == CommodityCategory.Delivery && h.ListType == KeywordListType.Boost);
+        Assert.Contains(
+            hints,
+            h => h.Category == CommodityCategory.Taxi && h.ListType == KeywordListType.Exclude);
+        Assert.Contains(
+            hints,
+            h => h.Category == CommodityCategory.Carsharing && h.ListType == KeywordListType.Exclude);
+        Assert.Contains(
+            hints,
+            h => h.Category == CommodityCategory.Other && h.ListType == KeywordListType.Exclude);
+        Assert.Contains(
+            hints,
+            h => h.Category == CommodityCategory.Telecommunication && h.ListType == KeywordListType.Exclude);
+
+        Assert.DoesNotContain(
+            hints,
+            h => (h.Category is CommodityCategory.Taxi
+                    or CommodityCategory.Carsharing
+                    or CommodityCategory.Other
+                    or CommodityCategory.Telecommunication)
+                && h.ListType == KeywordListType.Boost);
+    }
+
+    /// <summary>
+    /// Решение заказчика 7 (ADR-038 п. 2): «Доставка на такси» — это <c>Delivery</c>, не
+    /// <c>Taxi</c>. Признак <c>доставк</c> даёт boost Delivery и exclude Taxi; boost Taxi
+    /// не появляется (сид словом «такси» не расширялся).
+    /// </summary>
+    [Fact]
+    public async Task Delivery_by_taxi_is_delivery_not_taxi()
+    {
+        var hints = await GetHintsForSeedAsync("Доставка на такси");
+
+        Assert.Contains(
+            hints,
+            h => h.Category == CommodityCategory.Delivery && h.ListType == KeywordListType.Boost);
+        Assert.Contains(
+            hints,
+            h => h.Category == CommodityCategory.Taxi && h.ListType == KeywordListType.Exclude);
+        Assert.DoesNotContain(
+            hints,
+            h => (h.Category == CommodityCategory.Taxi || h.Category == CommodityCategory.Carsharing)
+                && h.ListType == KeywordListType.Boost);
+    }
+
+    /// <summary>
+    /// Зафиксированный компромисс ADR-038 п. 3: `пункт выдач` (с пробелом) не матчится на
+    /// дефисное «пункт-выдачи»; подсказку такому названию даёт только `доставк`. Вариант с
+    /// пробелом («пункт выдачи») по-прежнему матчится — поведение не менялось.
+    /// </summary>
+    [Fact]
+    public async Task Point_hyphen_is_not_matched()
+    {
+        const string hyphenName = "Доставка товара в пункт-выдачи";
+
+        Assert.Contains("пункт-выдачи", CommodityNameNormalizer.NormalizeName(hyphenName));
+
+        var hyphenHints = await GetHintsForSeedAsync(hyphenName);
+
+        Assert.DoesNotContain(hyphenHints, h => h.NormalizedWord == "пункт выдач");
+        Assert.Contains(
+            hyphenHints,
+            h => h.Category == CommodityCategory.Delivery
+                && h.ListType == KeywordListType.Boost
+                && h.NormalizedWord == "доставк");
+
+        var spacedHints = await GetHintsForSeedAsync("Доставка товара в пункт выдачи");
+
+        Assert.Contains(
+            spacedHints,
+            h => h.Category == CommodityCategory.Delivery
+                && h.ListType == KeywordListType.Boost
+                && h.NormalizedWord == "пункт выдач");
+    }
+
+    /// <summary>
+    /// Регрессия разграничения Taxi (ADR-038 п. 2, план проверки п. 4): обычные строки такси без
+    /// признаков доставки не получают подсказок от сида Delivery — ни boost, ни exclude.
+    /// </summary>
+    [Theory]
+    [InlineData("Такси")]
+    [InlineData("Поездка Яндекс Такси")]
+    [InlineData("Яндекс Go Такси")]
+    public async Task Plain_taxi_strings_are_not_affected(string productName)
+    {
+        var hints = await GetHintsForSeedAsync(productName);
+
+        Assert.Empty(hints);
+    }
+
     // ===== Инфраструктура =====
 
     public async Task InitializeAsync()
@@ -281,6 +393,48 @@ public sealed class DeliveryCategoryKeywordsMigrationTests : IAsyncLifetime
             k.CategoryId == (int)category &&
             k.ListType == listType &&
             k.NormalizedWord == normalizedWord);
+
+    /// <summary>
+    /// Применяет реальный сид и возвращает подсказки матчера для названия товара: снимок
+    /// строится из строк таблицы (как в проде — полное чтение), название нормализуется
+    /// <see cref="CommodityNameNormalizer.NormalizeName"/> (ADR-034) до вызова матчера.
+    /// </summary>
+    private async Task<IReadOnlyList<CommodityCategoryKeyword>> GetHintsForSeedAsync(string productName)
+    {
+        await ExecuteScriptAsync(await ReadMigrationScriptAsync());
+
+        var snapshot = await ReadSnapshotAsync();
+
+        return CategoryKeywordMatcher.GetHints(snapshot, CommodityNameNormalizer.NormalizeName(productName));
+    }
+
+    private async Task<CommodityCategoryKeywordSnapshot> ReadSnapshotAsync()
+    {
+        await using var context = CreateContext();
+
+        var entities = await context.CommodityCategoryKeywords
+            .AsNoTracking()
+            .ToListAsync(CancellationToken.None);
+
+        var keywords = entities
+            .Select(entity => new CommodityCategoryKeyword(
+                entity.Id,
+                (CommodityCategory)entity.CategoryId,
+                ParseListType(entity.ListType),
+                entity.Word,
+                entity.NormalizedWord))
+            .ToArray();
+
+        return new CommodityCategoryKeywordSnapshot(keywords);
+    }
+
+    private static KeywordListType ParseListType(string listType)
+        => listType switch
+        {
+            KeywordListTypeNames.Boost => KeywordListType.Boost,
+            KeywordListTypeNames.Exclude => KeywordListType.Exclude,
+            _ => throw new InvalidOperationException($"Unknown keyword list type '{listType}'."),
+        };
 
     private static async Task<string> ReadMigrationScriptAsync()
     {

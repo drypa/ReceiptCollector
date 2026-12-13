@@ -91,6 +91,36 @@ public class OpenAiCompatibleAiClientTests
         Assert.Equal(CommodityCategory.Dairy, result.Category);
     }
 
+    /// <summary>
+    /// Код 54 (<c>Delivery</c>) принимается путём <c>Enum.TryParse</c> + <c>Enum.IsDefined</c>
+    /// (ADR-038 п. 2, 4); регистр ответа модели не важен.
+    /// </summary>
+    [Theory]
+    [InlineData("Delivery")]
+    [InlineData("delivery")]
+    public async Task SuggestCategoryAsync_accepts_delivery_category(string categoryName)
+    {
+        var handler = CreateHandler(_ => JsonResponse(JsonSerializer.Serialize(new
+        {
+            choices = new[]
+            {
+                new
+                {
+                    message = new { content = JsonSerializer.Serialize(new { category = categoryName }) }
+                }
+            }
+        })));
+
+        var client = CreateClient(handler);
+        var result = await client.SuggestCategoryAsync(
+            "Курьерская доставка",
+            ["Food", "Delivery", "Taxi"],
+            [],
+            CancellationToken.None);
+
+        Assert.Equal(CommodityCategory.Delivery, result.Category);
+    }
+
     [Fact]
     public async Task SuggestCategoryAsync_parses_content_inside_markdown_code_fence()
     {

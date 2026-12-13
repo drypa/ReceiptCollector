@@ -53,10 +53,14 @@
   «категория → группа» (ADR 022, решение B1: порядок/группа не зависят от числового
   кода) и `GetAll()`/`GetGroup()`. Группы: «Продукты», «Транспорт», «Для дома»,
   «Прочее»; категория вне словаря — плоский список (`""`).
-- Справочник для UI и промта строится из кода: `GET /api/commodities/categories`
-  и `GET /api/receipts/categories` возвращают `CategoryDto { Id, Key, Name, Group }`;
-  AI-клиент получает реестр имён из `CommodityCategoryHelper.GetAll()` (без
-  `Undefined`) и валидирует ответ через `Enum.TryParse` + `Enum.IsDefined`.
+- Справочник товарных категорий для UI и промта строится из кода:
+  `GET /api/commodities/categories` (`CommodityEndpoints.ListCategories`) возвращает
+  `CategoryDto { Id, Key, Name, Group }`; эндпоинта `GET /api/receipts/categories`
+  в Analytics **нет** (маппинги `/api/receipts` дают только `""`, `/{id:guid}`,
+  `/by-merchant/{merchantId}`), а `GET /api/merchants/categories` — это категории
+  магазинов (`MerchantCategoryHelper`), не товаров, и к товарному справочнику
+  не относится. AI-клиент получает реестр имён из `CommodityCategoryHelper.GetAll()`
+  (без `Undefined`) и валидирует ответ через `Enum.TryParse` + `Enum.IsDefined`.
 - Хардкоженного блока «Разграничения схожих категорий» в
   `OpenAiCompatibleAiClient.BuildPayload` **нет** (удалён ADR 035): смысловые
   подсказки живут в таблице `commodity_category_keywords` и попадают в промт
@@ -203,8 +207,19 @@ Delivery = 54, // Доставка: курьерская доставка, до�
 Скрипт — **только INSERT** в существующую таблицу `commodity_category_keywords`
 (схема не меняется). Идемпотентность штатно обеспечивается `MigrationRunner`
 (однократное выполнение по `migration_scripts_history`) + `ON CONFLICT DO NOTHING`
-как страховка (ADR 035). Маркера «сид» нет: удалённое администратором слово не
-воскресает (ADR 035 B1) — это ожидаемое поведение, не дефект.
+как страховка (ADR 035).
+
+Два разных понятия «маркер» не смешиваются:
+
+- **Атрибута/маркера строки в данных нет** (ADR 035, вариант B3 отклонён):
+  в таблице нет колонки `is_seed`/`seeded_at`, строки сида ничем не помечены
+  в БД. Поэтому удалённое администратором слово не воскресает (ADR 035 B1) —
+  это ожидаемое поведение, не дефект.
+- **Комментарные маркеры `-- seed:begin` / `-- seed:end` в SQL-скрипте
+  допустимы и используются** по образцу ADR-035: они размечают блок сида для
+  теста идемпотентности (и эксплуатационного восстановления удалённых сид-слов
+  прогоном этого блока), на выполнение скрипта не влияют и атрибутом строки
+  не являются.
 
 Правила нормализации совпадают с ADR 035: `normalized_word` = trim + lowercase +
 collapse пробелов; `word` хранится как введено (trim). Формы слов выбраны так,
@@ -271,10 +286,12 @@ collapse пробелов; `word` хранится как введено (trim).
 
 ### 4. Контракты и обратная совместимость
 
-- **HTTP API (без изменений контрактов):** `GET /api/commodities/categories` и
-  `GET /api/receipts/categories` начнут возвращать дополнительный элемент
+- **HTTP API (без изменений контрактов):** `GET /api/commodities/categories`
+  (`CommodityEndpoints.ListCategories`) начнёт возвращать дополнительный элемент
   `{ id: 54, key: "Delivery", name: "Доставка", group: "Транспорт" }`.
   Схема `CategoryDto` не меняется — изменение аддитивное (новое значение enum).
+  Эндпоинта `GET /api/receipts/categories` в Analytics нет; `GET /api/merchants/categories`
+  — это категории магазинов (`MerchantCategoryHelper`), не товаров, и не затрагивается.
 - **Suggest/apply:** `POST /api/receipts/{id}/categories/suggest` и batch-suggest
   на странице товаров могут вернуть `"Delivery"` в `categoryKey`/`suggestedCategoryKey`
   (значение уже валидно для парсера/клиента, enum известен после деплоя). При

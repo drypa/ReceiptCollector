@@ -29,8 +29,8 @@
 | № | Задача | Слаг / файлы | Статус |
 | --- | --- | --- | --- |
 | 01 | Домен: `Delivery = 54`, имя «Доставка», группа «Транспорт» + тесты справочника и API-каталога | `01-delivery-category-domain` → `docs/reviews/delivery-category/01-delivery-category-domain.md` | committed |
-| 02 | Миграция-сид: 32 строки ключевых слов `Delivery`/exclude-целей, тесты миграции и идемпотентности | `02-delivery-category-keywords-seed` → `docs/reviews/delivery-category/02-delivery-category-keywords-seed.md` | review |
-| 03 | Приёмочные тесты: матчинг референсов и «Доставка на такси», регрессия такси, реестр промта, сквозная регрессия + ручная проверка API/UI | `03-delivery-category-acceptance` → `docs/reviews/delivery-category/03-delivery-category-acceptance.md` | pending |
+| 02 | Миграция-сид: 32 строки ключевых слов `Delivery`/exclude-целей, тесты миграции и идемпотентности | `02-delivery-category-keywords-seed` → `docs/reviews/delivery-category/02-delivery-category-keywords-seed.md` | committed |
+| 03 | Приёмочные тесты: матчинг референсов и «Доставка на такси», регрессия такси, реестр промта, сквозная регрессия + ручная проверка API/UI | `03-delivery-category-acceptance` → `docs/reviews/delivery-category/03-delivery-category-acceptance.md` | approved |
 
 Строки таблицы задают единственный допустимый порядок исполнения: задача N стартует только после
 того, как задача N-1 проверена человеком и **закоммичена**. Параллельного выполнения нет
@@ -356,8 +356,10 @@ cd Analytics && dotnet test
 Окружение: `cd Analytics && dotnet run` в `ReceiptCollector.Analytics.Migrations`, затем API
 (или `./up.dev.sh` + `./build-frontend.sh`). Результат — в сводку задачи:
 
-1. `GET /api/commodities/categories` и `GET /api/receipts/categories` содержат
-   `{ id: 54, key: "Delivery", name: "Доставка", group: "Транспорт" }`.
+1. `GET /api/commodities/categories` содержит
+   `{ id: 54, key: "Delivery", name: "Доставка", group: "Транспорт" }` (эндпоинта
+   `GET /api/receipts/categories` в Analytics нет; `GET /api/merchants/categories` —
+   категории магазинов, не товаров).
 2. UI чеков и UI товаров: «Доставка» в `<optgroup label="Транспорт">`; ручное сохранение
    (одиночное на чеке, одиночное и batch на странице товаров) проходит, после перезагрузки
    отображается «Доставка»; сброс категории работает как раньше.

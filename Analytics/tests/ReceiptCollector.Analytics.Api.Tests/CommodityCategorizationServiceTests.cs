@@ -226,6 +226,7 @@ public class CommodityCategorizationServiceTests
                 names.Contains("HomeAppliances") &&
                 names.Contains("Snacks") &&
                 names.Contains("FitnessAndSports") &&
+                names.Contains("Delivery") &&
                 names.Count == CommodityCategoryHelper.GetAll().Count(c => c.Id != CommodityCategory.Undefined)),
             Arg.Any<IReadOnlyCollection<CommodityCategoryKeywordHint>>(),
             Arg.Any<CancellationToken>());
