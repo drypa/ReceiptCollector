@@ -10,8 +10,8 @@
 | NN | Задача | Статус | Зависимости | Сводка |
 | -- | ------ | ------ | ----------- | ------ |
 | 01 | Серверное чтение: единый `GetPageAsync` (категория + `search`, экранирование ILIKE, обрезка терма, третий ключ сортировки) + компиляционная адаптация эндпоинта и существующих тестов | committed | — | `docs/reviews/commodities-name-filter/01-read-service-paged-search.md` |
-| 02 | API: параметр `search` у `GET /api/commodities` и тесты эндпоинта | approved | 01 | `docs/reviews/commodities-name-filter/02-api-search-param.md` |
-| 03 | Postgres-тесты поиска (Testcontainers `postgres:16-alpine`) | pending | 01 (от 02 не зависит) | `docs/reviews/commodities-name-filter/03-postgres-search-tests.md` |
+| 02 | API: параметр `search` у `GET /api/commodities` и тесты эндпоинта | committed | 01 | `docs/reviews/commodities-name-filter/02-api-search-param.md` |
+| 03 | Postgres-тесты поиска (Testcontainers `postgres:16-alpine`) | approved | 01 (от 02 не зависит) | `docs/reviews/commodities-name-filter/03-postgres-search-tests.md` |
 | 04 | Frontend: `api/commodities.ts` + `hooks/useCommodities.ts` (debounce 300 мс, trim, сброс на 1-ю страницу, AbortController, C6) | pending | 02 | `docs/reviews/commodities-name-filter/04-frontend-api-hook.md` |
 | 05 | UI: поле «Поиск:» в `CommoditiesPage.tsx` с блокировкой в режиме проверки | pending | 04 | `docs/reviews/commodities-name-filter/05-ui-search-field.md` |
 
@@ -192,7 +192,7 @@ git diff --stat                                     # в диффе нет cspro
 
 ## Задача 02. API: параметр `search` у `GET /api/commodities` + тесты эндпоинта
 
-**Статус:** `approved`
+**Статус:** `committed`
 **Зависимости:** 01 (`committed`)
 **Сводка:** `docs/reviews/commodities-name-filter/02-api-search-param.md`
 
@@ -269,7 +269,7 @@ dotnet test ReceiptCollector.Analytics.sln
 
 ## Задача 03. Postgres-тесты поиска (Testcontainers `postgres:16-alpine`)
 
-**Статус:** `pending`
+**Статус:** `approved`
 **Зависимости:** 01 (`committed`)
 **Сводка:** `docs/reviews/commodities-name-filter/03-postgres-search-tests.md`
 
