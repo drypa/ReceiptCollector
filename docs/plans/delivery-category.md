@@ -28,8 +28,8 @@
 
 | № | Задача | Слаг / файлы | Статус |
 | --- | --- | --- | --- |
-| 01 | Домен: `Delivery = 54`, имя «Доставка», группа «Транспорт» + тесты справочника и API-каталога | `01-delivery-category-domain` → `docs/reviews/delivery-category/01-delivery-category-domain.md` | review |
-| 02 | Миграция-сид: 32 строки ключевых слов `Delivery`/exclude-целей, тесты миграции и идемпотентности | `02-delivery-category-keywords-seed` → `docs/reviews/delivery-category/02-delivery-category-keywords-seed.md` | pending |
+| 01 | Домен: `Delivery = 54`, имя «Доставка», группа «Транспорт» + тесты справочника и API-каталога | `01-delivery-category-domain` → `docs/reviews/delivery-category/01-delivery-category-domain.md` | committed |
+| 02 | Миграция-сид: 32 строки ключевых слов `Delivery`/exclude-целей, тесты миграции и идемпотентности | `02-delivery-category-keywords-seed` → `docs/reviews/delivery-category/02-delivery-category-keywords-seed.md` | in-progress |
 | 03 | Приёмочные тесты: матчинг референсов и «Доставка на такси», регрессия такси, реестр промта, сквозная регрессия + ручная проверка API/UI | `03-delivery-category-acceptance` → `docs/reviews/delivery-category/03-delivery-category-acceptance.md` | pending |
 
 Строки таблицы задают единственный допустимый порядок исполнения: задача N стартует только после
