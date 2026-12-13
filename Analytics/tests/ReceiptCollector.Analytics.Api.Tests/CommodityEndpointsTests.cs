@@ -27,7 +27,7 @@ public class CommodityEndpointsTests
         var result = await CommodityEndpoints.GetAll(httpContext, _service, 10, 0, null, CancellationToken.None);
 
         Assert.IsType<BadRequest<string>>(result);
-        await _service.DidNotReceiveWithAnyArgs().GetAsync(default, default, default, default, default);
+        await _service.DidNotReceiveWithAnyArgs().GetPageAsync(default, default, default, default, default, default);
     }
 
     [Theory]
@@ -42,18 +42,15 @@ public class CommodityEndpointsTests
         using var _ = UserContext.SetUserId(Guid.NewGuid());
         var httpContext = new DefaultHttpContext();
 
-        _service.GetAsync(Arg.Any<Guid>(), 10, 0, expected, Arg.Any<CancellationToken>())
-            .Returns(EmptyCommodities());
-        _service.GetTotalCountAsync(Arg.Any<Guid>(), expected, Arg.Any<CancellationToken>())
-            .Returns(0);
+        _service.GetPageAsync(Arg.Any<Guid>(), 10, 0, expected, Arg.Any<string?>(), Arg.Any<CancellationToken>())
+            .Returns((EmptyCommodities(), 0));
 
         var result = await CommodityEndpoints.GetAll(httpContext, _service, 10, 0, rawFilter, CancellationToken.None);
 
         Assert.IsType<Ok<IReadOnlyCollection<CommodityItemDto>>>(result);
-        await _service.Received(1).GetAsync(
-            Arg.Any<Guid>(), 10, 0, expected, Arg.Any<CancellationToken>());
-        await _service.Received(1).GetTotalCountAsync(
-            Arg.Any<Guid>(), expected, Arg.Any<CancellationToken>());
+        // Единый вызов чтения: страница и TotalCount из одного GetPageAsync (ADR-039, A3/FR-3).
+        await _service.Received(1).GetPageAsync(
+            Arg.Any<Guid>(), 10, 0, expected, Arg.Any<string?>(), Arg.Any<CancellationToken>());
     }
 
     [Theory]
@@ -69,7 +66,7 @@ public class CommodityEndpointsTests
 
         var badRequest = Assert.IsType<BadRequest<string>>(result);
         Assert.Contains("categoryFilter", badRequest.Value, StringComparison.OrdinalIgnoreCase);
-        await _service.DidNotReceiveWithAnyArgs().GetAsync(default, default, default, default, default);
+        await _service.DidNotReceiveWithAnyArgs().GetPageAsync(default, default, default, default, default, default);
     }
 
     [Fact]
@@ -78,10 +75,8 @@ public class CommodityEndpointsTests
         using var _ = UserContext.SetUserId(Guid.NewGuid());
         var httpContext = new DefaultHttpContext();
 
-        _service.GetAsync(Arg.Any<Guid>(), 10, 0, CommodityCategoryFilter.Any, Arg.Any<CancellationToken>())
-            .Returns(EmptyCommodities());
-        _service.GetTotalCountAsync(Arg.Any<Guid>(), CommodityCategoryFilter.Any, Arg.Any<CancellationToken>())
-            .Returns(7);
+        _service.GetPageAsync(Arg.Any<Guid>(), 10, 0, CommodityCategoryFilter.Any, Arg.Any<string?>(), Arg.Any<CancellationToken>())
+            .Returns((EmptyCommodities(), 7));
 
         await CommodityEndpoints.GetAll(httpContext, _service, 10, 0, null, CancellationToken.None);
 

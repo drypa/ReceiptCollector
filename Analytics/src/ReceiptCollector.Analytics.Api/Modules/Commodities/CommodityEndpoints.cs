@@ -52,11 +52,15 @@ public static class CommodityEndpoints
                 $"Invalid categoryFilter '{categoryFilter}'. Allowed values: any, uncategorized, undefined.");
         }
 
-        var commodities = await service.GetAsync(userId.Value, limit, offset, filter, cancellationToken);
-        var totalCount = await service.GetTotalCountAsync(userId.Value, filter, cancellationToken);
+        var (items, totalCount) = await service.GetPageAsync(
+            userId.Value,
+            limit,
+            offset,
+            filter,
+            cancellationToken: cancellationToken);
 
         httpContext.Response.Headers["X-Total-Count"] = totalCount.ToString(CultureInfo.InvariantCulture);
-        return Results.Ok(commodities);
+        return Results.Ok(items);
     }
 
     public static async Task<IResult> UpdateCategory(

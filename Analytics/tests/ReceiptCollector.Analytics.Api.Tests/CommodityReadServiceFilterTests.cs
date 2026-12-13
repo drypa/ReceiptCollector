@@ -55,25 +55,27 @@ public class CommodityReadServiceFilterTests
     }
 
     [Fact]
-    public async Task GetAsync_without_filter_returns_all_commodities()
+    public async Task GetPageAsync_without_filter_returns_all_commodities()
     {
         await using var context = CreateContext(Guid.NewGuid().ToString());
         var userId = await SeedAsync(context);
         var service = new CommodityReadService(context);
 
-        var items = await service.GetAsync(userId, 10, 0, CommodityCategoryFilter.Any, CancellationToken.None);
+        var (items, _) = await service.GetPageAsync(
+            userId, 10, 0, CommodityCategoryFilter.Any, cancellationToken: CancellationToken.None);
 
         Assert.Equal(3, items.Count);
     }
 
     [Fact]
-    public async Task GetAsync_uncategorized_returns_only_commodities_with_null_category()
+    public async Task GetPageAsync_uncategorized_returns_only_commodities_with_null_category()
     {
         await using var context = CreateContext(Guid.NewGuid().ToString());
         var userId = await SeedAsync(context);
         var service = new CommodityReadService(context);
 
-        var items = await service.GetAsync(userId, 10, 0, CommodityCategoryFilter.Uncategorized, CancellationToken.None);
+        var (items, _) = await service.GetPageAsync(
+            userId, 10, 0, CommodityCategoryFilter.Uncategorized, cancellationToken: CancellationToken.None);
 
         var item = Assert.Single(items);
         Assert.Equal("Без категории", item.Name);
@@ -81,13 +83,14 @@ public class CommodityReadServiceFilterTests
     }
 
     [Fact]
-    public async Task GetAsync_undefined_returns_commodities_without_meaningful_category()
+    public async Task GetPageAsync_undefined_returns_commodities_without_meaningful_category()
     {
         await using var context = CreateContext(Guid.NewGuid().ToString());
         var userId = await SeedAsync(context);
         var service = new CommodityReadService(context);
 
-        var items = await service.GetAsync(userId, 10, 0, CommodityCategoryFilter.Undefined, CancellationToken.None);
+        var (items, _) = await service.GetPageAsync(
+            userId, 10, 0, CommodityCategoryFilter.Undefined, cancellationToken: CancellationToken.None);
 
         // «Не указана» = NULL (никогда не назначалась / сброс) или легаси-0; «Молоко» с категорией excluded.
         Assert.Equal(2, items.Count);
@@ -96,17 +99,34 @@ public class CommodityReadServiceFilterTests
     }
 
     [Fact]
-    public async Task GetTotalCountAsync_respects_the_filter()
+    public async Task GetPageAsync_total_count_respects_the_filter()
     {
         await using var context = CreateContext(Guid.NewGuid().ToString());
         var userId = await SeedAsync(context);
         var service = new CommodityReadService(context);
 
-        var uncategorizedCount = await service.GetTotalCountAsync(userId, CommodityCategoryFilter.Uncategorized, CancellationToken.None);
-        var undefinedCount = await service.GetTotalCountAsync(userId, CommodityCategoryFilter.Undefined, CancellationToken.None);
+        var (_, uncategorizedCount) = await service.GetPageAsync(
+            userId, 10, 0, CommodityCategoryFilter.Uncategorized, cancellationToken: CancellationToken.None);
+        var (_, undefinedCount) = await service.GetPageAsync(
+            userId, 10, 0, CommodityCategoryFilter.Undefined, cancellationToken: CancellationToken.None);
 
         Assert.Equal(1, uncategorizedCount);
         Assert.Equal(2, undefinedCount);
+    }
+
+    [Fact]
+    public async Task GetPageAsync_total_count_is_not_limited_by_page_size()
+    {
+        await using var context = CreateContext(Guid.NewGuid().ToString());
+        var userId = await SeedAsync(context);
+        var service = new CommodityReadService(context);
+
+        // Страница из одного элемента, но TotalCount — по всему отфильтрованному набору (FR-3).
+        var (items, totalCount) = await service.GetPageAsync(
+            userId, 1, 0, CommodityCategoryFilter.Any, cancellationToken: CancellationToken.None);
+
+        Assert.Single(items);
+        Assert.Equal(3, totalCount);
     }
 
     [Fact]
