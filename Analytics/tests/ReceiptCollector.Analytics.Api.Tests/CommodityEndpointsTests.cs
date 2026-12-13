@@ -124,6 +124,8 @@ public class CommodityEndpointsTests
         Assert.Contains(categories, c => c.Key == "FitnessAndSports" && c.Id == 52 && c.Name == "Фитнес и спорт" && c.Group == "Прочее");
         // Бытовая химия (код 53, группа «Для дома», ADR 031)
         Assert.Contains(categories, c => c.Key == "HouseholdChemicals" && c.Id == 53 && c.Name == "Бытовая химия" && c.Group == "Для дома");
+        // Доставка (код 54, группа «Транспорт», ADR 038)
+        Assert.Contains(categories, c => c.Key == "Delivery" && c.Id == 54 && c.Name == "Доставка" && c.Group == "Транспорт");
         Assert.All(categories, c => Assert.NotNull(c.Name));
         Assert.DoesNotContain(categories, c => string.IsNullOrWhiteSpace(c.Key));
     }

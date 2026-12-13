@@ -14,22 +14,23 @@ namespace ReceiptCollector.Analytics.Api.Tests;
 /// 54 значения — добавлены Снеки (Snacks, код 51, группа «Продукты») и
 /// Фитнес и спорт (FitnessAndSports, код 52, группа «Прочее»);
 /// 55 значений — добавлена Бытовая химия (HouseholdChemicals, код 53, группа «Для дома»,
-/// ADR 031); Furniture и HomeAppliances перенесены в группу «Для дома»)).
+/// ADR 031); Furniture и HomeAppliances перенесены в группу «Для дома»;
+/// 56 значений — добавлена Доставка (Delivery, код 54, группа «Транспорт», ADR 038)).
 /// Assert делаются на источнике данных <see cref="CommodityCategoryHelper.GetAll()"/> —
 /// именно его отдаёт эндпоинт GET /api/commodities/categories.
 /// </summary>
 public class CommodityCategoryTests
 {
     [Fact]
-    public void CommodityCategory_EnumCount_ShouldBe55()
+    public void CommodityCategory_EnumCount_ShouldBe56()
     {
-        Assert.Equal(55, Enum.GetValues<CommodityCategory>().Length);
+        Assert.Equal(56, Enum.GetValues<CommodityCategory>().Length);
     }
 
     [Fact]
     public void GetAll_ContainsEveryEnumMemberWithDisplayName()
     {
-        // Защита от регрессии: пропуск записи в DisplayNames -> GetAll().Count < 55
+        // Защита от регрессии: пропуск записи в DisplayNames -> GetAll().Count < числа членов enum
         var all = CommodityCategoryHelper.GetAll();
         Assert.Equal(Enum.GetValues<CommodityCategory>().Length, all.Count);
         Assert.All(Enum.GetValues<CommodityCategory>(), category =>
@@ -68,6 +69,8 @@ public class CommodityCategoryTests
         Assert.Equal("Фитнес и спорт", CommodityCategoryHelper.GetDisplayName(CommodityCategory.FitnessAndSports));
         // Бытовая химия (код 53, ADR 031)
         Assert.Equal("Бытовая химия", CommodityCategoryHelper.GetDisplayName(CommodityCategory.HouseholdChemicals));
+        // Доставка (код 54, ADR 038)
+        Assert.Equal("Доставка", CommodityCategoryHelper.GetDisplayName(CommodityCategory.Delivery));
     }
 
     [Fact]
@@ -83,9 +86,10 @@ public class CommodityCategoryTests
         Assert.Equal("Продукты", CommodityCategoryHelper.GetGroup(CommodityCategory.Sweets));
         Assert.Equal("Продукты", CommodityCategoryHelper.GetGroup(CommodityCategory.CannedFood));
         Assert.Equal("Продукты", CommodityCategoryHelper.GetGroup(CommodityCategory.Snacks));
-        // Транспорт: 31–37
+        // Транспорт: 31–37 + Доставка (NEW 54)
         Assert.Equal("Транспорт", CommodityCategoryHelper.GetGroup(CommodityCategory.TollRoads));
         Assert.Equal("Транспорт", CommodityCategoryHelper.GetGroup(CommodityCategory.Parking));
+        Assert.Equal("Транспорт", CommodityCategoryHelper.GetGroup(CommodityCategory.Delivery));
         // Прочее: 38–41 + Фитнес и спорт (NEW 52)
         Assert.Equal("Прочее", CommodityCategoryHelper.GetGroup(CommodityCategory.Tobacco));
         Assert.Equal("Прочее", CommodityCategoryHelper.GetGroup(CommodityCategory.Entertainment));
@@ -131,6 +135,21 @@ public class CommodityCategoryTests
         Assert.Equal("Бытовая химия", CommodityCategoryHelper.GetDisplayName(CommodityCategory.HouseholdChemicals));
         Assert.Equal("Для дома", CommodityCategoryHelper.GetGroup(CommodityCategory.HouseholdChemicals));
         Assert.Equal(255, (int)CommodityCategory.Other); // защита от переименования
+    }
+
+    [Fact]
+    public void DeliveryCategory_HasExpectedCodeNameGroupAndParse()
+    {
+        // Доставка — код 54, группа «Транспорт» (ADR 038).
+        Assert.Equal(54, (int)CommodityCategory.Delivery);
+        Assert.Equal("Доставка", CommodityCategoryHelper.GetDisplayName(CommodityCategory.Delivery));
+        Assert.Equal("Транспорт", CommodityCategoryHelper.GetGroup(CommodityCategory.Delivery));
+        Assert.Equal(255, (int)CommodityCategory.Other); // защита от перенумерации
+
+        var parsedOk = Enum.TryParse<CommodityCategory>("Delivery", out var parsed);
+        Assert.True(parsedOk);
+        Assert.True(Enum.IsDefined(parsed));
+        Assert.Equal(CommodityCategory.Delivery, parsed);
     }
 
     [Fact]

@@ -75,6 +75,10 @@ public enum CommodityCategory
                              // бумажные полотенца и салфетки, мусорные пакеты,
                              // средства от насекомых
 
+    // Доставка — код 54 (см. ADR 038)
+    Delivery = 54, // Доставка: курьерская доставка, доставка транспортной компанией,
+                   // доставка товара клиенту/в пункт выдачи, услуги ПВЗ/постаматов/почтовых отправлений
+
     Other = 255
 }
 
@@ -136,6 +140,7 @@ public static class CommodityCategoryHelper
         { CommodityCategory.Snacks, "Снеки" },
         { CommodityCategory.FitnessAndSports, "Фитнес и спорт" },
         { CommodityCategory.HouseholdChemicals, "Бытовая химия" },
+        { CommodityCategory.Delivery, "Доставка" },
         { CommodityCategory.Other, "Прочее" },
     };
 
@@ -177,7 +182,7 @@ public static class CommodityCategoryHelper
         { CommodityCategory.Sweets, ProductsGroup },         // NEW 46
         { CommodityCategory.CannedFood, ProductsGroup },      // NEW 47
         { CommodityCategory.Snacks, ProductsGroup },          // NEW 51
-        // Транспорт (7 категорий) 31–37
+        // Транспорт (8 категорий)
         { CommodityCategory.TollRoads, TransportGroup },
         { CommodityCategory.PublicTransport, TransportGroup },
         { CommodityCategory.RailwayTickets, TransportGroup },
@@ -185,6 +190,7 @@ public static class CommodityCategoryHelper
         { CommodityCategory.Taxi, TransportGroup },
         { CommodityCategory.Carsharing, TransportGroup },
         { CommodityCategory.Parking, TransportGroup },
+        { CommodityCategory.Delivery, TransportGroup },       // NEW 54
         // Прочее (4 категории) 38–41 + услуга фитнеса (NEW 52)
         { CommodityCategory.Tobacco, OtherGroup },
         { CommodityCategory.Telecommunication, OtherGroup },
