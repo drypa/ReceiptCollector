@@ -28,6 +28,7 @@ public static class CommodityEndpoints
         [FromQuery] int limit = 10,
         [FromQuery] int offset = 0,
         [FromQuery] string? categoryFilter = null,
+        [FromQuery] string? search = null,
         CancellationToken cancellationToken = default)
     {
         var userId = UserContext.UserId;
@@ -52,11 +53,14 @@ public static class CommodityEndpoints
                 $"Invalid categoryFilter '{categoryFilter}'. Allowed values: any, uncategorized, undefined.");
         }
 
+        // search передаётся в сервис как есть: нормализация (trim, обрезка до 200) — только в сервисе
+        // (ADR-039 п. 3); в эндпоинте нет валидации/отказов по search.
         var (items, totalCount) = await service.GetPageAsync(
             userId.Value,
             limit,
             offset,
             filter,
+            search,
             cancellationToken: cancellationToken);
 
         httpContext.Response.Headers["X-Total-Count"] = totalCount.ToString(CultureInfo.InvariantCulture);

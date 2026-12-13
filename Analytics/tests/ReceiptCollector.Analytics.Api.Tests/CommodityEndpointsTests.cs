@@ -24,9 +24,10 @@ public class CommodityEndpointsTests
     {
         var httpContext = new DefaultHttpContext();
 
-        var result = await CommodityEndpoints.GetAll(httpContext, _service, 10, 0, null, CancellationToken.None);
+        var result = await CommodityEndpoints.GetAll(httpContext, _service, 10, 0, null, "молоко", CancellationToken.None);
 
         Assert.IsType<BadRequest<string>>(result);
+        // search не влияет на 400-ветки: сервис не вызывается.
         await _service.DidNotReceiveWithAnyArgs().GetPageAsync(default, default, default, default, default, default);
     }
 
@@ -45,7 +46,7 @@ public class CommodityEndpointsTests
         _service.GetPageAsync(Arg.Any<Guid>(), 10, 0, expected, Arg.Any<string?>(), Arg.Any<CancellationToken>())
             .Returns((EmptyCommodities(), 0));
 
-        var result = await CommodityEndpoints.GetAll(httpContext, _service, 10, 0, rawFilter, CancellationToken.None);
+        var result = await CommodityEndpoints.GetAll(httpContext, _service, 10, 0, rawFilter, null, CancellationToken.None);
 
         Assert.IsType<Ok<IReadOnlyCollection<CommodityItemDto>>>(result);
         // Единый вызов чтения: страница и TotalCount из одного GetPageAsync (ADR-039, A3/FR-3).
@@ -62,10 +63,11 @@ public class CommodityEndpointsTests
         using var _ = UserContext.SetUserId(Guid.NewGuid());
         var httpContext = new DefaultHttpContext();
 
-        var result = await CommodityEndpoints.GetAll(httpContext, _service, 10, 0, rawFilter, CancellationToken.None);
+        var result = await CommodityEndpoints.GetAll(httpContext, _service, 10, 0, rawFilter, "молоко", CancellationToken.None);
 
         var badRequest = Assert.IsType<BadRequest<string>>(result);
         Assert.Contains("categoryFilter", badRequest.Value, StringComparison.OrdinalIgnoreCase);
+        // search не влияет на 400-ветки: сервис не вызывается.
         await _service.DidNotReceiveWithAnyArgs().GetPageAsync(default, default, default, default, default, default);
     }
 
@@ -78,7 +80,7 @@ public class CommodityEndpointsTests
         _service.GetPageAsync(Arg.Any<Guid>(), 10, 0, CommodityCategoryFilter.Any, Arg.Any<string?>(), Arg.Any<CancellationToken>())
             .Returns((EmptyCommodities(), 7));
 
-        await CommodityEndpoints.GetAll(httpContext, _service, 10, 0, null, CancellationToken.None);
+        await CommodityEndpoints.GetAll(httpContext, _service, 10, 0, null, null, CancellationToken.None);
 
         Assert.Equal("7", httpContext.Response.Headers["X-Total-Count"]);
     }
@@ -89,9 +91,95 @@ public class CommodityEndpointsTests
         using var _ = UserContext.SetUserId(Guid.NewGuid());
         var httpContext = new DefaultHttpContext();
 
-        var result = await CommodityEndpoints.GetAll(httpContext, _service, 10, -1, null, CancellationToken.None);
+        var result = await CommodityEndpoints.GetAll(httpContext, _service, 10, -1, null, "молоко", CancellationToken.None);
 
         Assert.IsType<BadRequest<string>>(result);
+        // search не влияет на 400-ветки: сервис не вызывается.
+        await _service.DidNotReceiveWithAnyArgs().GetPageAsync(default, default, default, default, default, default);
+    }
+
+    [Fact]
+    public async Task GetAll_passes_search_to_service_without_modification()
+    {
+        using var _ = UserContext.SetUserId(Guid.NewGuid());
+        var httpContext = new DefaultHttpContext();
+
+        _service.GetPageAsync(Arg.Any<Guid>(), 10, 0, CommodityCategoryFilter.Any, Arg.Any<string?>(), Arg.Any<CancellationToken>())
+            .Returns((EmptyCommodities(), 0));
+
+        var result = await CommodityEndpoints.GetAll(httpContext, _service, 10, 0, null, "  молок  ", CancellationToken.None);
+
+        Assert.IsType<Ok<IReadOnlyCollection<CommodityItemDto>>>(result);
+        // search передаётся в сервис как есть (вместе с пробелами): трим/нормализация — только в сервисе
+        // (ADR-039 п. 3). Эндпоинт вызван ровно один раз.
+        await _service.Received(1).GetPageAsync(
+            Arg.Any<Guid>(), 10, 0, CommodityCategoryFilter.Any, "  молок  ", Arg.Any<CancellationToken>());
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    public async Task GetAll_without_search_keeps_previous_behavior(string? search)
+    {
+        using var _ = UserContext.SetUserId(Guid.NewGuid());
+        var httpContext = new DefaultHttpContext();
+
+        _service.GetPageAsync(Arg.Any<Guid>(), 10, 0, CommodityCategoryFilter.Any, Arg.Any<string?>(), Arg.Any<CancellationToken>())
+            .Returns((EmptyCommodities(), 0));
+
+        var result = await CommodityEndpoints.GetAll(httpContext, _service, 10, 0, null, search, CancellationToken.None);
+
+        Assert.IsType<Ok<IReadOnlyCollection<CommodityItemDto>>>(result);
+        // Сервис получает значение как есть (null / пустая строка); поведение прежнее (NFR-2).
+        await _service.Received(1).GetPageAsync(
+            Arg.Any<Guid>(), 10, 0, CommodityCategoryFilter.Any, search, Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task GetAll_sets_x_total_count_from_total_count_not_page_size()
+    {
+        using var _ = UserContext.SetUserId(Guid.NewGuid());
+        var httpContext = new DefaultHttpContext();
+
+        IReadOnlyCollection<CommodityItemDto> page =
+        [
+            new CommodityItemDto(
+                Guid.NewGuid(),
+                "Магнит",
+                Guid.NewGuid(),
+                DateTime.UtcNow,
+                "Молоко 3,2%",
+                1m,
+                100m,
+                100m,
+                1,
+                "Молочные продукты"),
+        ];
+        _service.GetPageAsync(Arg.Any<Guid>(), 10, 0, CommodityCategoryFilter.Any, Arg.Any<string?>(), Arg.Any<CancellationToken>())
+            .Returns((page, 7));
+
+        await CommodityEndpoints.GetAll(httpContext, _service, 10, 0, null, "молоко", CancellationToken.None);
+
+        // X-Total-Count берётся из TotalCount (7), а не из размера страницы (1): иначе счётчик
+        // «схлопнется» до размера страницы.
+        Assert.Equal("7", httpContext.Response.Headers["X-Total-Count"]);
+    }
+
+    [Fact]
+    public async Task GetAll_passes_search_and_category_filter_to_service_in_one_call()
+    {
+        using var _ = UserContext.SetUserId(Guid.NewGuid());
+        var httpContext = new DefaultHttpContext();
+
+        _service.GetPageAsync(Arg.Any<Guid>(), 10, 0, CommodityCategoryFilter.Uncategorized, Arg.Any<string?>(), Arg.Any<CancellationToken>())
+            .Returns((EmptyCommodities(), 0));
+
+        var result = await CommodityEndpoints.GetAll(httpContext, _service, 10, 0, "uncategorized", "сыр", CancellationToken.None);
+
+        Assert.IsType<Ok<IReadOnlyCollection<CommodityItemDto>>>(result);
+        // search и categoryFilter уходят в сервис в одном вызове (пересечение условий, ADR-039 п. 1).
+        await _service.Received(1).GetPageAsync(
+            Arg.Any<Guid>(), 10, 0, CommodityCategoryFilter.Uncategorized, "сыр", Arg.Any<CancellationToken>());
     }
 
     [Fact]
