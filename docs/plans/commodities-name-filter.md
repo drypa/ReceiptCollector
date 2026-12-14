@@ -13,7 +13,7 @@
 | 02 | API: параметр `search` у `GET /api/commodities` и тесты эндпоинта | committed | 01 | `docs/reviews/commodities-name-filter/02-api-search-param.md` |
 | 03 | Postgres-тесты поиска (Testcontainers `postgres:16-alpine`) | committed | 01 (от 02 не зависит) | `docs/reviews/commodities-name-filter/03-postgres-search-tests.md` |
 | 04 | Frontend: `api/commodities.ts` + `hooks/useCommodities.ts` (debounce 300 мс, trim, сброс на 1-ю страницу, AbortController, C6) | committed | 02 | `docs/reviews/commodities-name-filter/04-frontend-api-hook.md` |
-| 05 | UI: поле «Поиск:» в `CommoditiesPage.tsx` с блокировкой в режиме проверки | approved | 04 | `docs/reviews/commodities-name-filter/05-ui-search-field.md` |
+| 05 | UI: поле «Поиск:» в `CommoditiesPage.tsx` с блокировкой в режиме проверки | committed | 04 | `docs/reviews/commodities-name-filter/05-ui-search-field.md` |
 
 Порядок выполнения строгий, по одной задаче (протокол skill `task-review-gate`): задача берётся
 только после `committed` предыдущей и команды человека «продолжай». Причина порядка:
@@ -461,7 +461,7 @@ npm run lint
 
 ## Задача 05. UI: поле «Поиск:» в `CommoditiesPage.tsx` с блокировкой в режиме проверки
 
-**Статус:** `approved`
+**Статус:** `committed`
 **Зависимости:** 04 (`committed`)
 **Сводка:** `docs/reviews/commodities-name-filter/05-ui-search-field.md`
 
