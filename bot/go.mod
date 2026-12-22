@@ -5,7 +5,7 @@ go 1.27.0
 require (
 	github.com/drypa/ReceiptCollector/api/inside v0.0.0-20260823130540-01f9edfb2cc4
 	github.com/go-telegram-bot-api/telegram-bot-api v4.6.4+incompatible
-	google.golang.org/grpc v1.83.1
+	google.golang.org/grpc v1.83.2
 )
 
 require (
