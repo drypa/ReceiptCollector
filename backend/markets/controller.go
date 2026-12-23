@@ -57,7 +57,7 @@ func (controller Controller) ConcreteMarketHandler(writer http.ResponseWriter, r
 		return
 	}
 	if request.Method == http.MethodPut {
-		err := controller.updateMarketHandler(request)
+		err := controller.updateMarketHandler(request, id)
 		if err != nil {
 			onError(writer, err)
 			return
@@ -80,13 +80,14 @@ func (controller Controller) getMarketHandler(ctx context.Context, id string) (*
 	return &market, err
 }
 
-func (controller Controller) updateMarketHandler(request *http.Request) error {
+func (controller Controller) updateMarketHandler(request *http.Request, id string) error {
 	ctx := request.Context()
 	market, err := controller.getMarketFromQuery(request)
 	if err != nil {
 		return err
 	}
-	err = controller.repository.Update(ctx, *market)
+	market.Id = id
+	err = controller.repository.Update(ctx, id, *market)
 	return err
 }
 

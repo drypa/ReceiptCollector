@@ -51,10 +51,10 @@ func (repository Repository) Insert(ctx context.Context, market Market) error {
 	return err
 }
 
-func (repository Repository) Update(ctx context.Context, market Market) error {
+func (repository Repository) Update(ctx context.Context, id string, market Market) error {
 	collection := repository.getCollection()
 
-	filter := bson.M{"_id": market.Id}
+	filter := bson.M{"_id": id}
 	_, err := collection.UpdateOne(ctx, filter, market)
 	return err
 }
